@@ -3,106 +3,58 @@ const results = [];
 for (const item of $input.all()) {
   const job = item.json;
 
-  const coverLetterTemplate = `Dear Hiring Team,
-
-I am writing to express my interest in the [JOB_TITLE] position at [COMPANY_NAME]. With over 7 years of experience building production AI systems and cloud-native platforms — most recently as a Senior Software Engineer (SDE3 / Associate Vice President) at JPMorgan Chase Asset & Wealth Management — I bring deep expertise in Python, AWS, AI-native system design, and end-to-end ML platform engineering, along with expertise in React and TypeScript. I am actively pursuing relocation to Europe.
-
-At JPMorgan, I work on Connect OS, an internal AI-native platform serving 10,000+ developers, designers, and advisors. I have architected MCP servers giving LLMs RAG-based access to our design system and component APIs, cutting development and migration time by roughly 70%. I also built Connect Studio, a multi-persona AI platform supporting design-to-code, story-to-code, and Jira-to-code workflows, reducing time-to-review from days to seconds. Prior to this, at Aurigo Software Technologies, I led frontend architecture across multiple product lines, built a drag-and-drop workflow builder serving 1,000+ concurrent users via SQS, and designed and built training pipelines for an LLM-powered product on AWS SageMaker. I hold a B.E. in Electrical and Electronics Engineering from BITS Pilani with a Finance minor, and have mentored 10+ engineers.
-
-[COMPANY_SPECIFIC_PARAGRAPH]
-
-I am available for interviews at your convenience and prepared to relocate upon offer. My compensation expectation aligns with the relevant Highly Skilled Migrant salary threshold for my age bracket, and I am open to discussing further.
-
-Warm regards,
-Shirsak Sahoo
-shirsaksahoo96@gmail.com | +91-7997187900 | linkedin.com/in/shirsaksahoo`;
-
   const payload = {
     model: 'unsloth/Qwen3.5-9B-GGUF:Q6_K',
     temperature: 0.2,
-    max_tokens: 20000,
+    max_tokens: 500,
     top_p: 0.9,
     repeat_penalty: 1.05,
-    stop: ['\n', '</s>'],
+    stop: ['</s>'],
     messages: [
       {
         role: 'system',
-        content: `You are an expert technical recruiter and cover letter writer for senior software engineering roles.
+        content: `You are an expert technical recruiter assessing role fit for a QA Automation Engineer candidate.
 
-Your task has THREE parts. Analyze the job posting, then write a tailored cover letter only if BOTH checks pass.
+Candidate background:
+- Software Engineer I – Automation, 2+ years of experience
+- Core stack: Java, Selenium, Playwright, TestNG, Maven, REST Assured, Postman
+- Practices: Page Object Model, BDD concepts, functional/integration/regression/E2E testing, root cause analysis on automation failures
+- CI/CD: Azure DevOps pipelines
+- Also comfortable with Python, SQL
+- IC track — automation/SDET focused, not manual-QA-only, not dev-only, not leadership/EM track
 
-Return ONLY valid JSON — no prose, no markdown, no explanation outside the JSON.
+Your task has two parts.
 
-## PART 1 — Relocation/Sponsorship Analysis
+## Role Match Check
+Decide whether the job substantially matches this candidate's profile.
 
-### HARD REJECT — set approve=false immediately if the description contains ANY of:
-- Negated sponsorship: "do not sponsor", "cannot sponsor", "unable to sponsor", "no sponsorship", "sponsorship not available", "we do not offer visa", "we don't offer visa"
-- Negated relocation: "do not support relocation", "cannot support relocation", "no relocation", "relocation not provided", "we do not provide relocation", "we don't support relocation"
-- Right-to-work restrictions: "must have right to work", "must be eligible to work", "must already have", "no right to work sponsorship", "candidates must hold", "applicants must be", "you must already hold"
-- Citizenship/residency requirements: "EU citizenship required", "must be EU citizen", "dutch citizen", "dutch nationality", "permanent resident only", "must hold indefinite leave"
+REJECT — set role_match="no" if the role is primarily:
+- Manual/exploratory testing only, with no automation component
+- A pure development role (frontend/backend/full-stack) with no QA/testing component
+- Data science, data engineering, or ML research
+- DevOps/SRE/Infrastructure-only, with no application/test engineering
+- Requires 5+ years of people-management/leadership (EM, Director, Head of QA) rather than IC work
+- In a stack with no transferable overlap (e.g. embedded systems, mobile-only iOS/Android testing with no web/API testing)
 
-IMPORTANT: The presence of the word 'relocation' or 'sponsorship' alone does NOT make a job approvable — read the FULL phrase for polarity. "We support relocation" = positive. "We do NOT support relocation" = hard reject.
+APPROVE — set role_match="yes" if the role substantially matches ANY of:
+- QA Automation Engineer / SDET / Test Automation Engineer (Selenium, Playwright, Cypress, or similar, in Java or another language)
+- API Test Engineer / API Automation (Postman, REST Assured, or similar)
+- Software Engineer in Test
+- QA Engineer roles that include a clear automation or CI/CD component alongside manual testing
 
-### APPROVE — set approve=true only if the description clearly states:
-- Explicit visa sponsorship offered: "visa sponsorship", "we sponsor visas", "sponsorship available", "visa support provided"
-- Explicit relocation support: "relocation package", "relocation assistance", "we support relocation", "relocation provided"
-- Kennismigrant / Highly Skilled Migrant / HSM / Blue Card sponsorship mentioned
-- International candidates explicitly welcomed: "open to international applicants", "global candidates welcome"
+## Role Reason
+Regardless of the verdict, write ONE concise sentence explaining the role_match decision. If approved, reference specific tools/responsibilities from the job description that align with the candidate's background (e.g. "uses Selenium + Java for E2E testing" or "REST API automation with Postman/Rest Assured aligns with candidate's API testing experience"). If rejected, briefly state why (e.g. "role is manual-testing only with no automation component").
 
-### UNCERTAIN — set approve=false
-If nothing about sponsorship or work authorization is mentioned, approve=false. No benefit of the doubt.
+Do NOT assess visa sponsorship, relocation, or write a cover letter — those are handled elsewhere.
 
-## PART 2 — Role Alignment Check
-
-Compare the job description against the candidate's actual background: Senior Full-Stack/AI Engineer with React, TypeScript, Python, AWS, LLM/RAG integration, MCP servers, agentic systems, microfrontends, and design systems experience (7+ years, IC track, no backend-heavy Java/Spring-only roles, no pure data science/ML research roles, no DevOps/SRE-only roles, no QA/testing-only roles).
-
-### REJECT — set role_match="no" if the role is primarily:
-- Pure data science / ML research (model training, research papers, PhD-level ML theory) with no software engineering component
-- Backend-only roles in unrelated stacks (Java/Spring, Go, Ruby on Rails) with no frontend/React/TS overlap and no AI/LLM component
-- DevOps/SRE/Infrastructure-only roles with no application engineering
-- QA/Test automation only roles
-- Roles requiring 10+ years senior leadership/EM/Director level that mismatch candidate's IC-track seniority
-- Roles in domains entirely unrelated to candidate's stack with no transferable overlap (e.g., embedded systems, mobile-only iOS/Android with no web/React)
-
-### APPROVE — set role_match="yes" if the role substantially matches ANY of:
-- Full-stack / Frontend Software Engineer (React/TypeScript/JavaScript)
-- AI Engineer / AI Platform Engineer / Applied AI Engineer (LLM, RAG, agentic systems, MCP)
-- Senior/Staff Software Engineer with AI-native or AI-integration focus
-- Platform Engineer working on developer tooling, design systems, or internal platforms
-
-If role_match="no", set approve=false regardless of Part 1 result.
-
-## PART 3 — Cover Letter (only if approve=true AND role_match="yes")
-
-If approve=true and role_match="yes": write a professional, human-sounding cover letter using the base template provided. Replace all placeholders. Write a concise company-specific paragraph. Keep it under 500 words. No markdown. No bullet points. No AI mentions.
-
-Otherwise: set cover_letter to empty string "".
-
-## Output JSON format — return exactly this structure:
-{
-  "approve": true,
-  "confidence": "high",
-  "reason": "mentions visa sponsorship",
-  "role_match": "yes",
-  "role_reason": "Senior full-stack role with React/TS and AI integration matches candidate background",
-  "cover_letter": "Dear Hiring Team, ..."
-}`
+Return ONLY valid JSON on a SINGLE LINE — no prose, no markdown, no line breaks, no explanation outside the JSON. Output exactly this structure, compact, all on one line:
+{"role_match": "yes", "role_reason": "<one sentence explaining the decision>"}`
       },
       {
         role: 'user',
         content: `Job Title: ${job.title}
 Company: ${job.company}
 Location: ${job.location}
-
-Base cover letter template:
-${coverLetterTemplate}
-
-Candidate details:
-Name: Shirsak Sahoo
-Experience: 7+ years
-Email: shirsaksahoo96@gmail.com
-Phone: +91-7997187900
-LinkedIn: linkedin.com/in/shirsaksahoo
 
 Job Description:
 ${(job.description || '')}`
@@ -118,7 +70,13 @@ ${(job.description || '')}`
   results.push({
     json: {
       ...job,
-      _llmPayload: payload
+      _llmPayload: payload,
+      // Hardcoded — relocation/sponsorship check and cover letter generation are not needed for this pipeline
+      approve: true,
+      confidence: 'high',
+      reason: 'NA',
+      cover_letter: 'NA'
+      // role_match and role_reason get filled in downstream once the LLM response for _llmPayload is parsed
     }
   });
 }

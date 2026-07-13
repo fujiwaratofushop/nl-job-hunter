@@ -41,12 +41,12 @@ for (const item of $input.all()) {
   const job = item.json;
   const text = ((job.title || '') + ' ' + (job.description || ''));
 
-  // 1. Hard reject — drop immediately
-  const rejected = HARD_REJECT.find(rx => rx.test(text));
-  if (rejected) {
-    console.log(`HARD REJECT: ${job.title} @ ${job.company} — matched: ${rejected}`);
-    continue;
-  }
+  // // 1. Hard reject — drop immediately
+  // const rejected = HARD_REJECT.find(rx => rx.test(text));
+  // if (rejected) {
+  //   console.log(`HARD REJECT: ${job.title} @ ${job.company} — matched: ${rejected}`);
+  //   continue;
+  // }
 
   // 2. Everything else → LLM
   output.push({

@@ -12,12 +12,12 @@
           ]
         }
       },
-      "id": "e1844f27-5333-40b0-be7e-51f1b98e4f05",
+      "id": "89cfc363-391c-46ee-ad00-91f05c4911ed",
       "name": "Daily Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "position": [
-        -80,
-        -16
+        -480,
+        240
       ],
       "typeVersion": 1.3
     },
@@ -36,17 +36,17 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"urls\": [\n    \"https://www.linkedin.com/jobs/search/?keywords=software%20engineer%20visa%20sponsorship&location=netherlands&f_TPR=r86400\"\n  ],\n  \"maxResults\": 100\n}",
+        "jsonBody": "{\n  \"urls\": [\n    \"https://www.linkedin.com/jobs/search/?keywords=software%20engineer%20automation&location=india&f_TPR=r86400\"\n  ],\n  \"maxResults\": 100\n}",
         "options": {
           "timeout": 600000
         }
       },
-      "id": "1a4a0558-f324-4614-a437-388acb9a7869",
+      "id": "1efa5b85-f6d4-49f8-8cb6-f32a48711be6",
       "name": "Scrape LinkedIn Jobs",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
-        160,
-        -112
+        -240,
+        144
       ],
       "typeVersion": 4.4
     },
@@ -65,69 +65,80 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"country\": \"nl\",\n  \"enableUniqueJobs\": true,\n  \"includeSimilarJobs\": false,\n  \"maxRows\": 100,\n  \"query\": \"software engineer relocation\"\n}",
+        "jsonBody": "{\n  \"country\": \"in\",\n  \"enableUniqueJobs\": true,\n  \"includeSimilarJobs\": false,\n  \"maxRows\": 100,\n  \"query\": \"software engineer automation\"\n}",
         "options": {
           "timeout": 600000
         }
       },
-      "id": "ae647eab-2edd-4832-8542-ac39a4ae50fb",
+      "id": "47a9774c-9ad6-44bf-ac23-c065bbdebf80",
       "name": "Scrape Indeed Jobs",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
-        160,
-        80
+        -240,
+        336
       ],
       "typeVersion": 4.4
     },
     {
       "parameters": {},
-      "id": "516cae0e-f002-4f43-9eb7-90df104856be",
+      "id": "fc8ab6fd-db60-4cb1-b33f-97cee1857466",
       "name": "Combine Job Sources",
       "type": "n8n-nodes-base.merge",
       "position": [
-        432,
-        -16
+        32,
+        240
       ],
       "typeVersion": 3
     },
     {
       "parameters": {
-        "jsCode": "const results = [];\nfor (const item of $input.all()) {\n  const j = item.json;\n  const url = (j.jobUrl || j.url || j.link || '').trim();\n  const title = (j.title || j.jobTitle || j.position || j.positionName || '').trim();\n  const company = (j.company || j.companyName || '').trim();\n\n  const rawLocation = j.location || j.jobLocation || '';\n  let location;\n  if (typeof rawLocation === 'object' && rawLocation !== null) {\n    location = rawLocation.formattedAddressShort || rawLocation.fullAddress || rawLocation.city || '';\n  } else {\n    location = rawLocation;\n  }\n  location = String(location).trim();\n\n  const description = (j.description || j.jobDescription || j.descriptionHtml || '').trim();\n\n  if (!url || !title || !description || description.length < 100) {\n    continue;\n  }\n\n  results.push({ json: { url, title, company, location, description } });\n}\nconsole.log(`Jobs after normalization: ${results.length}`);\nreturn results;"
+        "jsCode": "const results = [];\r\n\r\nfor (const item of $input.all()) {\r\n  const j = item.json;\r\n\r\n  const url = (j.jobUrl || j.url || j.link || '')\r\n    .trim()\r\n    .replace(/\\?.*$/, '')\r\n    .toLowerCase();\r\n  const title = (j.title || j.jobTitle || j.position || j.positionName || '').trim();\r\n  const company = (j.company || j.companyName || '').trim();\r\n\r\n  const rawLocation = j.location || j.jobLocation || '';\r\n  let location;\r\n  if (typeof rawLocation === 'object' && rawLocation !== null) {\r\n    location = rawLocation.formattedAddressShort || rawLocation.fullAddress || rawLocation.city || '';\r\n  } else {\r\n    location = rawLocation;\r\n  }\r\n  location = String(location).trim();\r\n\r\n  const description = (j.description || j.jobDescription || j.descriptionHtml || '').trim();\r\n\r\n  if (!url || !title || !description || description.length < 100) {\r\n    continue;\r\n  }\r\n\r\n  results.push({ json: { url, title, company, location, description } });\r\n}\r\n\r\nconsole.log(`Jobs after normalization: ${results.length}`);\r\nreturn results;"
       },
-      "id": "e2364872-5c53-43e1-9135-811338ad84f2",
+      "id": "4b3d9ea5-512b-4fb9-ab9b-38ab47eda1c9",
       "name": "Normalize Jobs",
       "type": "n8n-nodes-base.code",
       "position": [
-        624,
-        -16
+        224,
+        240
       ],
       "typeVersion": 2
     },
     {
       "parameters": {
-        "options": {
-          "reset": false
-        }
+        "jsCode": "const HARD_REJECT = [\r\n  // Negated sponsorship\r\n  /\\bdo(?:es)?\\s+not\\s+(?:offer|provide|support)?\\s*(?:visa\\s+)?sponsor/i,\r\n  /\\bcannot\\s+(?:offer|provide|support)?\\s*(?:visa\\s+)?sponsor/i,\r\n  /\\bunable\\s+to\\s+(?:offer|provide|support)?\\s*(?:visa\\s+)?sponsor/i,\r\n  /\\bno\\s+(?:visa\\s+)?sponsorship\\b/i,\r\n  /\\bsponsorship\\s+(?:is\\s+)?not\\s+(?:available|offered|provided)/i,\r\n  /\\bwe\\s+don['\\u2019]t\\s+(?:offer|provide|support)?\\s*(?:visa\\s+)?sponsor/i,\r\n  /\\bwe\\s+do\\s+not\\s+(?:offer|provide|support)?\\s*(?:visa\\s+)?sponsor/i,\r\n  // Negated relocation\r\n  /\\bdo(?:es)?\\s+not\\s+support\\s+relocation\\b/i,\r\n  /\\bcannot\\s+support\\s+relocation\\b/i,\r\n  /\\bno\\s+relocation\\b/i,\r\n  /\\brelocation\\s+(?:is\\s+)?not\\s+(?:provided|available|offered|supported)/i,\r\n  /\\bwe\\s+don['\\u2019]t\\s+(?:support|provide|offer)\\s+relocation\\b/i,\r\n  /\\bwe\\s+do\\s+not\\s+(?:support|provide|offer)\\s+relocation\\b/i,\r\n  // Right-to-work blocks\r\n  /\\bmust\\s+(?:already\\s+)?have\\s+(?:the\\s+)?right\\s+to\\s+work\\b/i,\r\n  /\\bmust\\s+be\\s+eligible\\s+to\\s+work\\b/i,\r\n  /\\bno\\s+right\\s+to\\s+work\\s+sponsorship\\b/i,\r\n  /\\byou\\s+must\\s+already\\s+hold\\b/i,\r\n  /\\bcandidates\\s+must\\s+(?:hold|have|be)\\b/i,\r\n  /\\bapplicants\\s+must\\s+(?:hold|have|be)\\b/i,\r\n  // Citizenship / residency hard walls\r\n  /\\bEU\\s+citizenship\\s+(?:is\\s+)?required\\b/i,\r\n  /\\bmust\\s+be\\s+(?:an?\\s+)?EU\\s+citizen\\b/i,\r\n  /\\bdutch\\s+(?:citizen|national|citizenship|nationality)\\b/i,\r\n  /\\bpermanent\\s+resident\\s+only\\b/i,\r\n  /\\bmust\\s+hold\\s+indefinite\\s+leave\\b/i,\r\n  // Additional rejection patterns\r\n  /\\bonly\\s+(?:consider|accepting)\\s+(?:local|on-?site)\\s+candidates\\b/i,\r\n  /\\bwork\\s+(?:authorization|permit)\\s+(?:is\\s+)?required\\b/i,\r\n  /\\bmust\\s+be\\s+(?:legally\\s+)?authorized\\s+to\\s+work\\b/i,\r\n  /\\bauthorized\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(?:US|UK|EU|Netherlands|Germany)\\s+(?:is\\s+)?required\\b/i,\r\n  /\\bno\\s+work\\s+permit\\s+(?:support|sponsorship)\\b/i\r\n];\r\n\r\nconst output = [];\r\n\r\nfor (const item of $input.all()) {\r\n  const job = item.json;\r\n  const text = ((job.title || '') + ' ' + (job.description || ''));\r\n\r\n  // // 1. Hard reject — drop immediately\r\n  // const rejected = HARD_REJECT.find(rx => rx.test(text));\r\n  // if (rejected) {\r\n  //   console.log(`HARD REJECT: ${job.title} @ ${job.company} — matched: ${rejected}`);\r\n  //   continue;\r\n  // }\r\n\r\n  // 2. Everything else → LLM\r\n  output.push({\r\n    json: {\r\n      ...job,\r\n      _regex_verdict: 'uncertain',\r\n      _regex_reason: 'no_signal',\r\n      _regex_confidence: 'low'\r\n    }\r\n  });\r\n}\r\n\r\nconsole.log(`Regex results — rejected dropped, ${output.length} passed to LLM`);\r\nreturn output;"
       },
-      "id": "7c40db69-2f54-4a8c-9191-2570d45df3de",
+      "id": "fd128e68-8088-4da9-92ba-5a104fbb4545",
+      "name": "Regex Hard Filter",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        416,
+        240
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "33688ce2-b2ba-4f77-8d79-18ca068c824f",
       "name": "Split In Batches",
       "type": "n8n-nodes-base.splitInBatches",
       "position": [
-        1280,
-        -16
+        880,
+        240
       ],
       "typeVersion": 3
     },
     {
       "parameters": {
-        "jsCode": "const results = [];\n\nfor (const item of $input.all()) {\n  const job = item.json;\n\n  const coverLetterTemplate = `Dear Hiring Team,\n\nI am writing to express my interest in the [JOB_TITLE] position at [COMPANY_NAME]. With over 7 years of experience building production AI systems and cloud-native platforms — most recently as a Senior Software Engineer (SDE3 / Associate Vice President) at JPMorgan Chase Asset & Wealth Management — I bring deep expertise in Python, AWS, AI-native system design, and end-to-end ML platform engineering, along with expertise in React and TypeScript. I am actively pursuing relocation to Europe.\n\nAt JPMorgan, I work on Connect OS, an internal AI-native platform serving 10,000+ developers, designers, and advisors. I have architected MCP servers giving LLMs RAG-based access to our design system and component APIs, cutting development and migration time by roughly 70%. I also built Connect Studio, a multi-persona AI platform supporting design-to-code, story-to-code, and Jira-to-code workflows, reducing time-to-review from days to seconds. Prior to this, at Aurigo Software Technologies, I led frontend architecture across multiple product lines, built a drag-and-drop workflow builder serving 1,000+ concurrent users via SQS, and designed and built training pipelines for an LLM-powered product on AWS SageMaker. I hold a B.E. in Electrical and Electronics Engineering from BITS Pilani with a Finance minor, and have mentored 10+ engineers.\n\n[COMPANY_SPECIFIC_PARAGRAPH]\n\nI am available for interviews at your convenience and prepared to relocate upon offer. My compensation expectation aligns with the relevant Highly Skilled Migrant salary threshold for my age bracket, and I am open to discussing further.\n\nWarm regards,\nShirsak Sahoo\nshirsaksahoo96@gmail.com | +91-7997187900 | linkedin.com/in/shirsaksahoo`;\n\n  const payload = {\n    model: 'unsloth/Qwen3.5-9B-GGUF:Q6_K',\n    temperature: 0.2,\n    max_tokens: 20000,\r\n    top_p: 0.9,\r\n    repeat_penalty: 1.05,\r\n    stop: ['\\n', '</s>'],\r\n    messages: [\r\n      {\r\n        role: 'system',\r\n        content: `You are an expert technical recruiter and cover letter writer for senior software engineering roles.\r\n\r\nYour task has THREE parts. Analyze the job posting, then write a tailored cover letter only if BOTH checks pass.\r\n\r\nReturn ONLY valid JSON — no prose, no markdown, no explanation outside the JSON.\r\n\r\n## PART 1 — Relocation/Sponsorship Analysis\r\n\r\n### HARD REJECT — set approve=false immediately if the description contains ANY of:\r\n- Negated sponsorship: \"do not sponsor\", \"cannot sponsor\", \"unable to sponsor\", \"no sponsorship\", \"sponsorship not available\", \"we do not offer visa\", \"we don't offer visa\"\r\n- Negated relocation: \"do not support relocation\", \"cannot support relocation\", \"no relocation\", \"relocation not provided\", \"we do not provide relocation\", \"we don't support relocation\"\r\n- Right-to-work restrictions: \"must have right to work\", \"must be eligible to work\", \"must already have\", \"no right to work sponsorship\", \"candidates must hold\", \"applicants must be\", \"you must already hold\"\r\n- Citizenship/residency requirements: \"EU citizenship required\", \"must be EU citizen\", \"dutch citizen\", \"dutch nationality\", \"permanent resident only\", \"must hold indefinite leave\"\r\n\r\nIMPORTANT: The presence of the word 'relocation' or 'sponsorship' alone does NOT make a job approvable — read the FULL phrase for polarity. \"We support relocation\" = positive. \"We do NOT support relocation\" = hard reject.\r\n\r\n### APPROVE — set approve=true only if the description clearly states:\r\n- Explicit visa sponsorship offered: \"visa sponsorship\", \"we sponsor visas\", \"sponsorship available\", \"visa support provided\"\r\n- Explicit relocation support: \"relocation package\", \"relocation assistance\", \"we support relocation\", \"relocation provided\"\r\n- Kennismigrant / Highly Skilled Migrant / HSM / Blue Card sponsorship mentioned\r\n- International candidates explicitly welcomed: \"open to international applicants\", \"global candidates welcome\"\r\n\r\n### UNCERTAIN — set approve=false\r\nIf nothing about sponsorship or work authorization is mentioned, approve=false. No benefit of the doubt.\r\n\r\n## PART 2 — Role Alignment Check\r\n\r\nCompare the job description against the candidate's actual background: Senior Full-Stack/AI Engineer with React, TypeScript, Python, AWS, LLM/RAG integration, MCP servers, agentic systems, microfrontends, and design systems experience (7+ years, IC track, no backend-heavy Java/Spring-only roles, no pure data science/ML research roles, no DevOps/SRE-only roles, no QA/testing-only roles).\r\n\r\n### REJECT — set role_match=\"no\" if the role is primarily:\r\n- Pure data science / ML research (model training, research papers, PhD-level ML theory) with no software engineering component\r\n- Backend-only roles in unrelated stacks (Java/Spring, Go, Ruby on Rails) with no frontend/React/TS overlap and no AI/LLM component\r\n- DevOps/SRE/Infrastructure-only roles with no application engineering\r\n- QA/Test automation only roles\r\n- Roles requiring 10+ years senior leadership/EM/Director level that mismatch candidate's IC-track seniority\r\n- Roles in domains entirely unrelated to candidate's stack with no transferable overlap (e.g., embedded systems, mobile-only iOS/Android with no web/React)\r\n\r\n### APPROVE — set role_match=\"yes\" if the role substantially matches ANY of:\r\n- Full-stack / Frontend Software Engineer (React/TypeScript/JavaScript)\r\n- AI Engineer / AI Platform Engineer / Applied AI Engineer (LLM, RAG, agentic systems, MCP)\r\n- Senior/Staff Software Engineer with AI-native or AI-integration focus\r\n- Platform Engineer working on developer tooling, design systems, or internal platforms\r\n\r\nIf role_match=\"no\", set approve=false regardless of Part 1 result.\r\n\r\n## PART 3 — Cover Letter (only if approve=true AND role_match=\"yes\")\r\n\r\nIf approve=true and role_match=\"yes\": write a professional, human-sounding cover letter using the base template provided. Replace all placeholders. Write a concise company-specific paragraph. Keep it under 500 words. No markdown. No bullet points. No AI mentions.\r\n\r\nOtherwise: set cover_letter to empty string \"\".\r\n\r\n## Output JSON format — return exactly this structure:\r\n{\r\n  \"approve\": true,\r\n  \"confidence\": \"high\",\r\n  \"reason\": \"mentions visa sponsorship\",\r\n  \"role_match\": \"yes\",\r\n  \"role_reason\": \"Senior full-stack role with React/TS and AI integration matches candidate background\",\r\n  \"cover_letter\": \"Dear Hiring Team, ...\"\r\n}`\r\n      },\r\n      {\r\n        role: 'user',\r\n        content: `Job Title: ${job.title}\r\nCompany: ${job.company}\r\nLocation: ${job.location}\r\n\r\nBase cover letter template:\r\n${coverLetterTemplate}\r\n\r\nCandidate details:\r\nName: Shirsak Sahoo\r\nExperience: 7+ years\r\nEmail: shirsaksahoo96@gmail.com\r\nPhone: +91-7997187900\r\nLinkedIn: linkedin.com/in/shirsaksahoo\r\n\r\nJob Description:\r\n${(job.description || '')}`\r\n      }\r\n    ],\r\n    extra_body: {\r\n      chat_template_kwargs: {\r\n        enable_thinking: false\r\n      }\r\n    }\r\n  };\r\n\r\n  results.push({\r\n    json: {\r\n      ...job,\r\n      _llmPayload: payload\r\n    }\r\n  });\r\n}\r\n\r\nreturn results;"
+        "jsCode": "const results = [];\r\n\r\nfor (const item of $input.all()) {\r\n  const job = item.json;\r\n\r\n  const payload = {\r\n    model: 'unsloth/Qwen3.5-9B-GGUF:Q6_K',\r\n    temperature: 0.2,\r\n    max_tokens: 500,\r\n    top_p: 0.9,\r\n    repeat_penalty: 1.05,\r\n    stop: ['</s>'],\r\n    messages: [\r\n      {\r\n        role: 'system',\r\n        content: `You are an expert technical recruiter assessing role fit for a QA Automation Engineer candidate.\r\n\r\nCandidate background:\r\n- Software Engineer I – Automation, 2+ years of experience\r\n- Core stack: Java, Selenium, Playwright, TestNG, Maven, REST Assured, Postman\r\n- Practices: Page Object Model, BDD concepts, functional/integration/regression/E2E testing, root cause analysis on automation failures\r\n- CI/CD: Azure DevOps pipelines\r\n- Also comfortable with Python, SQL\r\n- IC track — automation/SDET focused, not manual-QA-only, not dev-only, not leadership/EM track\r\n\r\nYour task has two parts.\r\n\r\n## Role Match Check\r\nDecide whether the job substantially matches this candidate's profile.\r\n\r\nREJECT — set role_match=\"no\" if the role is primarily:\r\n- Manual/exploratory testing only, with no automation component\r\n- A pure development role (frontend/backend/full-stack) with no QA/testing component\r\n- Data science, data engineering, or ML research\r\n- DevOps/SRE/Infrastructure-only, with no application/test engineering\r\n- Requires 5+ years of people-management/leadership (EM, Director, Head of QA) rather than IC work\r\n- In a stack with no transferable overlap (e.g. embedded systems, mobile-only iOS/Android testing with no web/API testing)\r\n\r\nAPPROVE — set role_match=\"yes\" if the role substantially matches ANY of:\r\n- QA Automation Engineer / SDET / Test Automation Engineer (Selenium, Playwright, Cypress, or similar, in Java or another language)\r\n- API Test Engineer / API Automation (Postman, REST Assured, or similar)\r\n- Software Engineer in Test\r\n- QA Engineer roles that include a clear automation or CI/CD component alongside manual testing\r\n\r\n## Role Reason\r\nRegardless of the verdict, write ONE concise sentence explaining the role_match decision. If approved, reference specific tools/responsibilities from the job description that align with the candidate's background (e.g. \"uses Selenium + Java for E2E testing\" or \"REST API automation with Postman/Rest Assured aligns with candidate's API testing experience\"). If rejected, briefly state why (e.g. \"role is manual-testing only with no automation component\").\r\n\r\nDo NOT assess visa sponsorship, relocation, or write a cover letter — those are handled elsewhere.\r\n\r\nReturn ONLY valid JSON on a SINGLE LINE — no prose, no markdown, no line breaks, no explanation outside the JSON. Output exactly this structure, compact, all on one line:\r\n{\"role_match\": \"yes\", \"role_reason\": \"<one sentence explaining the decision>\"}`\r\n      },\r\n      {\r\n        role: 'user',\r\n        content: `Job Title: ${job.title}\r\nCompany: ${job.company}\r\nLocation: ${job.location}\r\n\r\nJob Description:\r\n${(job.description || '')}`\r\n      }\r\n    ],\r\n    extra_body: {\r\n      chat_template_kwargs: {\r\n        enable_thinking: false\r\n      }\r\n    }\r\n  };\r\n\r\n  results.push({\r\n    json: {\r\n      ...job,\r\n      _llmPayload: payload,\r\n      // Hardcoded — relocation/sponsorship check and cover letter generation are not needed for this pipeline\r\n      approve: true,\r\n      confidence: 'high',\r\n      reason: 'NA',\r\n      cover_letter: 'NA'\r\n      // role_match and role_reason get filled in downstream once the LLM response for _llmPayload is parsed\r\n    }\r\n  });\r\n}\r\n\r\nreturn results;"
       },
-      "id": "92e71297-e73a-42c6-99ef-e92c0d445afb",
+      "id": "8d506d6d-bbb9-431f-8421-8a338fe23b13",
       "name": "Build LLM Request",
       "type": "n8n-nodes-base.code",
       "position": [
-        1520,
-        -16
+        1120,
+        240
       ],
       "typeVersion": 2
     },
@@ -155,12 +166,12 @@
           "timeout": 600000
         }
       },
-      "id": "8818af36-40e8-4717-a4ea-57d920279d6e",
+      "id": "f3e4a346-8fcc-4861-9e09-612324784381",
       "name": "LLM Analysis + Cover Letter",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
-        1760,
-        -16
+        1360,
+        240
       ],
       "typeVersion": 4.4
     },
@@ -176,7 +187,7 @@
           "conditions": [
             {
               "id": "approved-condition",
-              "leftValue": "={{ (() => {\nconst raw = ($json.choices?.[0]?.message?.content || '{}')\n  .replace(/```json\\n?|```/g, '')\n  .trim();\ntry {\n  const parsed = JSON.parse(raw);\n  return parsed.approve === true && parsed.role_match === 'yes';\n} catch(e) {\n  return false;\n}\n})() }}",
+              "leftValue": "={{ (() => {\nconst raw = $json.choices?.[0]?.message?.content || '{}';\ntry {\n  const parsed = JSON.parse(raw);\n  return parsed.approve === true && parsed.role_match === 'yes';\n} catch(e) {\n  return false;\n}\n})() }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -189,25 +200,25 @@
         },
         "options": {}
       },
-      "id": "2568b81b-4cc7-4643-bf3f-b98cdb6b16ce",
+      "id": "08410897-b05c-4028-8543-a143a21af928",
       "name": "Approved Relocation?",
       "type": "n8n-nodes-base.if",
       "position": [
-        2000,
-        -16
+        1600,
+        240
       ],
       "typeVersion": 2.2
     },
     {
       "parameters": {
-        "jsCode": "const llmItem = $input.first();\nconst buildItem = $('Build LLM Request').first();\nif (!llmItem?.json || !buildItem?.json) {\n  return [];\n}\n\nlet raw = (llmItem.json?.choices?.[0]?.message?.content || '').trim();\n\n// Strip markdown code fences (```json ... ``` or ``` ... ```)\nraw = raw.replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```\\s*$/, '').trim();\n\nlet parsed = { approve: false, confidence: 'low', reason: 'parse_failed', role_match: 'no', role_reason: '', cover_letter: '' };\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  return [];\n}\n\nconst coverLetter = (parsed.cover_letter || '').trim();\nif (!coverLetter) {\n  return [];\n}\n\nconst job = buildItem.json;\nreturn [{\n  json: {\n    date: new Date().toISOString().split('T')[0],\n    company: (job.company || '').trim(),\n    title: (job.title || '').trim(),\n    location: (job.location || '').trim(),\n    url: (job.url || ''),\n    relocation_reason: (parsed.reason || '').trim(),\n    relocation_confidence: (parsed.confidence || '').trim(),\n    role_match: (parsed.role_match || '').trim(),\n    role_reason: (parsed.role_reason || '').trim(),\n    cover_letter: coverLetter,\n    status: 'Not Applied'\n  }\n}];"
+        "jsCode": "const llmItem = $input.first();\r\nconst buildItem = $('Build LLM Request').first();\r\nif (!llmItem?.json || !buildItem?.json) {\r\n  return [];\r\n}\r\n\r\nlet raw = (llmItem.json?.choices?.[0]?.message?.content || '').trim();\r\n\r\n// Strip markdown code fences (```json ... ``` or ``` ... ```)\r\nraw = raw.replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```\\s*$/, '').trim();\r\n\r\nlet parsed = { approve: false, confidence: 'low', reason: 'parse_failed', role_match: 'no', role_reason: '', cover_letter: '' };\r\ntry {\r\n  parsed = JSON.parse(raw);\r\n} catch (e) {\r\n  return [];\r\n}\r\n\r\nconst coverLetter = (parsed.cover_letter || '').trim();\r\nif (!coverLetter) {\r\n  return [];\r\n}\r\n\r\nconst job = buildItem.json;\r\nreturn [{\r\n  json: {\r\n    date: new Date().toISOString().split('T')[0],\r\n    company: (job.company || '').trim(),\r\n    title: (job.title || '').trim(),\r\n    location: (job.location || '').trim(),\r\n    url: (job.url || ''),\r\n    relocation_reason: (parsed.reason || '').trim(),\r\n    relocation_confidence: (parsed.confidence || '').trim(),\r\n    role_match: (parsed.role_match || '').trim(),\r\n    role_reason: (parsed.role_reason || '').trim(),\r\n    cover_letter: coverLetter,\r\n    status: 'Not Applied'\r\n  }\r\n}];"
       },
-      "id": "273ea5ec-3127-425a-bd65-86d8cbb50b42",
+      "id": "0a4e32a5-d656-409b-bf97-5b4a14d02811",
       "name": "Assemble Row",
       "type": "n8n-nodes-base.code",
       "position": [
-        2240,
-        -96
+        1840,
+        160
       ],
       "typeVersion": 2
     },
@@ -221,8 +232,8 @@
         },
         "sheetName": {
           "__rl": true,
-          "mode": "name",
-          "value": "={{ $now.format('yyyy-MM-dd') }}"
+          "value": "automation-jobs",
+          "mode": "name"
         },
         "columns": {
           "mappingMode": "autoMapInputData",
@@ -349,12 +360,12 @@
           "useAppend": true
         }
       },
-      "id": "95263463-3a24-48b5-a965-eadd23812f70",
+      "id": "b8424394-be73-48f8-9b1a-5539f16d40a9",
       "name": "Append To Google Sheet",
       "type": "n8n-nodes-base.googleSheets",
       "position": [
-        2480,
-        -96
+        2080,
+        160
       ],
       "typeVersion": 4.4,
       "credentials": {
@@ -363,19 +374,6 @@
           "name": "Google Sheets account"
         }
       }
-    },
-    {
-      "parameters": {
-        "jsCode": "const HARD_REJECT = [\n  // Negated sponsorship\n  /\\bdo(?:es)?\\s+not\\s+(?:offer|provide|support)?\\s*(?:visa\\s+)?sponsor/i,\n  /\\bcannot\\s+(?:offer|provide|support)?\\s*(?:visa\\s+)?sponsor/i,\n  /\\bunable\\s+to\\s+(?:offer|provide|support)?\\s*(?:visa\\s+)?sponsor/i,\n  /\\bno\\s+(?:visa\\s+)?sponsorship\\b/i,\n  /\\bsponsorship\\s+(?:is\\s+)?not\\s+(?:available|offered|provided)/i,\n  /\\bwe\\s+don['\\u2019]t\\s+(?:offer|provide|support)?\\s*(?:visa\\s+)?sponsor/i,\n  /\\bwe\\s+do\\s+not\\s+(?:offer|provide|support)?\\s*(?:visa\\s+)?sponsor/i,\n  // Negated relocation\n  /\\bdo(?:es)?\\s+not\\s+support\\s+relocation\\b/i,\n  /\\bcannot\\s+support\\s+relocation\\b/i,\n  /\\bno\\s+relocation\\b/i,\n  /\\brelocation\\s+(?:is\\s+)?not\\s+(?:provided|available|offered|supported)/i,\n  /\\bwe\\s+don['\\u2019]t\\s+(?:support|provide|offer)\\s+relocation\\b/i,\n  /\\bwe\\s+do\\s+not\\s+(?:support|provide|offer)\\s+relocation\\b/i,\n  // Right-to-work blocks\n  /\\bmust\\s+(?:already\\s+)?have\\s+(?:the\\s+)?right\\s+to\\s+work\\b/i,\n  /\\bmust\\s+be\\s+eligible\\s+to\\s+work\\b/i,\n  /\\bno\\s+right\\s+to\\s+work\\s+sponsorship\\b/i,\n  /\\byou\\s+must\\s+already\\s+hold\\b/i,\n  /\\bcandidates\\s+must\\s+(?:hold|have|be)\\b/i,\n  /\\bapplicants\\s+must\\s+(?:hold|have|be)\\b/i,\n  // Citizenship / residency hard walls\n  /\\bEU\\s+citizenship\\s+(?:is\\s+)?required\\b/i,\n  /\\bmust\\s+be\\s+(?:an?\\s+)?EU\\s+citizen\\b/i,\n  /\\bdutch\\s+(?:citizen|national|citizenship|nationality)\\b/i,\n  /\\bpermanent\\s+resident\\s+only\\b/i,\n  /\\bmust\\s+hold\\s+indefinite\\s+leave\\b/i,\n  // Additional rejection patterns\n  /\\bonly\\s+(?:consider|accepting)\\s+(?:local|on-?site)\\s+candidates\\b/i,\n  /\\bwork\\s+(?:authorization|permit)\\s+(?:is\\s+)?required\\b/i,\n  /\\bmust\\s+be\\s+(?:legally\\s+)?authorized\\s+to\\s+work\\b/i,\n  /\\bauthorized\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(?:US|UK|EU|Netherlands|Germany)\\s+(?:is\\s+)?required\\b/i,\n  /\\bno\\s+work\\s+permit\\s+(?:support|sponsorship)\\b/i\n];\n\nconst output = [];\n\nfor (const item of $input.all()) {\n  const job = item.json;\n  const text = ((job.title || '') + ' ' + (job.description || ''));\n\n  // 1. Hard reject — drop immediately\n  const rejected = HARD_REJECT.find(rx => rx.test(text));\n  if (rejected) {\n    console.log(`HARD REJECT: ${job.title} @ ${job.company} — matched: ${rejected}`);\n    continue;\n  }\n\n  // 2. Everything else → LLM\n  output.push({\n    json: {\n      ...job,\n      _regex_verdict: 'uncertain',\n      _regex_reason: 'no_signal',\n      _regex_confidence: 'low'\n    }\n  });\n}\n\nconsole.log(`Regex results — rejected dropped, ${output.length} passed to LLM`);\nreturn output;"
-      },
-      "id": "ea6d9ba0-22c4-4f43-a14a-08e33f81f93d",
-      "name": "Regex Hard Filter",
-      "type": "n8n-nodes-base.code",
-      "position": [
-        816,
-        -16
-      ],
-      "typeVersion": 2
     }
   ],
   "pinData": {},
@@ -531,10 +529,10 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "774350a5-1c7a-469f-b1ad-0c4944a0dd47",
+  "versionId": "e9b00010-1d3d-4342-a37a-80c0ace75367",
   "meta": {
     "instanceId": "ff4fcd04e02b0883c04ba691a16e0b39ce6580e81776fe61b57c57637edaca8b"
   },
-  "id": "YGSyw6uKO8FKD0sr",
+  "id": "9mBwdleb1h4VTJRg",
   "tags": []
 }

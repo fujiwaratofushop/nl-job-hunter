@@ -36,7 +36,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"urls\": [\n    \"https://www.linkedin.com/jobs/search/?keywords=software%20engineer%20visa%20sponsorship&location=netherlands&f_TPR=r86400\"\n  ],\n  \"maxResults\": 100\n}",
+        "jsonBody": "{\n  \"urls\": [\n    \"https://www.linkedin.com/jobs/search/?keywords=software%20engineer%20automation&location=india&f_TPR=r86400\"\n  ],\n  \"maxResults\": 100\n}",
         "options": {
           "timeout": 600000
         }
@@ -65,7 +65,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"country\": \"nl\",\n  \"enableUniqueJobs\": true,\n  \"includeSimilarJobs\": false,\n  \"maxRows\": 100,\n  \"query\": \"software engineer relocation\"\n}",
+        "jsonBody": "{\n  \"country\": \"in\",\n  \"enableUniqueJobs\": true,\n  \"includeSimilarJobs\": false,\n  \"maxRows\": 100,\n  \"query\": \"software engineer automation\"\n}",
         "options": {
           "timeout": 600000
         }
@@ -232,8 +232,8 @@
         },
         "sheetName": {
           "__rl": true,
-          "value": "={{ $now.format('yyyy-MM-dd') }}",
-          "mode": "expression"
+          "value": "automation-jobs",
+          "mode": "name"
         },
         "columns": {
           "mappingMode": "autoMapInputData",
