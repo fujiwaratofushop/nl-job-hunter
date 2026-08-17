@@ -187,7 +187,7 @@
           "conditions": [
             {
               "id": "approved-condition",
-              "leftValue": "={{ (() => {\nconst raw = $json.choices?.[0]?.message?.content || '{}';\ntry {\n  const parsed = JSON.parse(raw);\n  return parsed.approve === true && parsed.role_match === 'yes';\n} catch(e) {\n  return false;\n}\n})() }}",
+              "leftValue": "={{ (() => {\nconst raw = $json.choices?.[0]?.message?.content || '{}';\ntry {\n  const parsed = JSON.parse(raw);\n  return parsed.role_match === 'yes';\n} catch(e) {\n  return false;\n}\n})() }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",

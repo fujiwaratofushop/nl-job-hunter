@@ -3,10 +3,7 @@ const results = [];
 for (const item of $input.all()) {
   const j = item.json;
 
-  const url = (j.jobUrl || j.url || j.link || '')
-    .trim()
-    .replace(/\?.*$/, '')
-    .toLowerCase();
+  const url = (j.applyUrl || j.jobUrl || j.url || j.link || '')
   const title = (j.title || j.jobTitle || j.position || j.positionName || '').trim();
   const company = (j.company || j.companyName || '').trim();
 
